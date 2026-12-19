@@ -1,5 +1,4 @@
-pub const EXAMPLES: &[&str] = &[
-    r"57
+const INPUT: &str = r"57
 57
 55
 57
@@ -20,5 +19,7 @@ pub const EXAMPLES: &[&str] = &[
 43
 43
 76
-",
-];
+";
+
+pub const PART1: &[(&str, &str)] = &[(INPUT, "186276")];
+pub const PART2: &[(&str, &str)] = &[(INPUT, "193050")];

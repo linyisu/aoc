@@ -48,15 +48,19 @@ mod tests {
 
     #[test]
     fn part1_example() {
-        for example in examples::EXAMPLES {
-            assert_eq!(part1(example), "186276");
+        for (index, &(input, expected)) in examples::PART1.iter().enumerate() {
+            let actual = part1(input);
+            println!("Part 1 example {}: {}", index + 1, actual);
+            assert_eq!(actual, expected, "Part 1 example {}", index + 1);
         }
     }
 
     #[test]
     fn part2_example() {
-        for example in examples::EXAMPLES {
-            assert_eq!(part2(example), "193050");
+        for (index, &(input, expected)) in examples::PART2.iter().enumerate() {
+            let actual = part2(input);
+            println!("Part 2 example {}: {}", index + 1, actual);
+            assert_eq!(actual, expected, "Part 2 example {}", index + 1);
         }
     }
 }

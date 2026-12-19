@@ -1,0 +1,8 @@
+[alias]
+aoc = "run --quiet --"
+solve = "aoc run"
+sample = "aoc test"
+
+[env]
+RUST_TEST_NOCAPTURE = "1"
+RUST_TEST_THREADS = "1"

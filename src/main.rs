@@ -81,18 +81,12 @@ fn run() -> Result<()> {
         }
         Commands::Test { day } => {
             let mut command = Command::new("cargo");
+            command.arg("test");
             if let Some(day) = day {
                 validate_day(day)?;
-                command.args([
-                    "test",
-                    "--bin",
-                    &format!("day_{day:02}"),
-                    "--",
-                    "--nocapture",
-                ]);
-            } else {
-                command.args(["test", "--", "--nocapture"]);
+                command.args(["--bin", &format!("day_{day:02}")]);
             }
+            command.args(["--", "--nocapture", "--test-threads=1"]);
             let status = command.status()?;
             if !status.success() {
                 return Err(format!("tests exited with {status}").into());
@@ -119,9 +113,13 @@ fn load_config() -> Result<Config> {
 }
 
 fn fetch_day(config: Config, day: u8) -> Result<()> {
-    let session = env::var("AOC_SESSION").map_err(|_| {
-        "AOC_SESSION is not set. Export your Advent of Code session cookie before fetching input"
-    })?;
+    if Path::new(".env").exists() {
+        dotenvy::from_path(".env")?;
+    }
+    let session = env::var("AOC_SESSION")
+        .ok()
+        .filter(|value| !value.trim().is_empty())
+        .ok_or_else(|| "AOC_SESSION is not set. Set it in .env before fetching input")?;
     let base_url = env::var("AOC_BASE_URL").unwrap_or_else(|_| "https://adventofcode.com".into());
     let base_url = base_url.trim_end_matches('/');
     fetch_day_from(config, day, base_url, &session, Path::new("."))
@@ -181,21 +179,25 @@ fn fetch_day_from(
         fs::write(&examples_file, examples_module(&examples))?;
         println!(
             "Saved {} example(s) to {}",
-            examples.len(),
+            examples.iter().map(Vec::len).sum::<usize>(),
             examples_file.display()
         );
     }
     Ok(())
 }
 
-fn examples_module(examples: &[String]) -> String {
-    let mut output = String::from("pub const EXAMPLES: &[&str] = &[\n");
-    for example in examples {
-        output.push_str("    ");
-        output.push_str(&raw_string_literal(example));
-        output.push_str(",\n");
+fn examples_module(parts: &[Vec<String>; 2]) -> String {
+    let mut output = String::new();
+    for (index, examples) in parts.iter().enumerate() {
+        let part = index + 1;
+        output.push_str(&format!("pub const PART{part}: &[(&str, &str)] = &[\n"));
+        for example in examples {
+            let input = raw_string_literal(example);
+            output.push_str(&format!(r#"    ({input}, "TODO"),"#));
+            output.push('\n');
+        }
+        output.push_str("];\n");
     }
-    output.push_str("];\n");
     output
 }
 
@@ -210,17 +212,19 @@ fn raw_string_literal(value: &str) -> String {
     unreachable!()
 }
 
-fn extract_examples(page: &str) -> Result<Vec<String>> {
+fn extract_examples(page: &str) -> Result<[Vec<String>; 2]> {
     let document = Html::parse_document(page);
-    let selector = Selector::parse("article pre code")?;
-    let examples = document
-        .select(&selector)
-        .map(|element| {
-            html_escape::decode_html_entities(&element.text().collect::<String>()).into_owned()
-        })
-        .filter(|example| !example.trim().is_empty())
-        .collect();
-    Ok(examples)
+    let articles = Selector::parse("article")?;
+    let code = Selector::parse("pre code")?;
+    let mut parts = [Vec::new(), Vec::new()];
+    for (examples, article) in parts.iter_mut().zip(document.select(&articles)) {
+        *examples = article
+            .select(&code)
+            .map(|element| element.text().collect::<String>())
+            .filter(|example| !example.trim().is_empty())
+            .collect();
+    }
+    Ok(parts)
 }
 
 fn write_new_solution(path: &Path, day: u8) -> Result<()> {
@@ -261,15 +265,19 @@ mod tests {{
 
     #[test]
     fn part1_example() {{
-        for example in examples::EXAMPLES {{
-            assert_eq!(part1(example), "TODO");
+        for (index, &(input, expected)) in examples::PART1.iter().enumerate() {{
+            let actual = part1(input);
+            println!("Part 1 example {{}}: {{}}", index + 1, actual);
+            assert_eq!(actual, expected, "Part 1 example {{}}", index + 1);
         }}
     }}
 
     #[test]
     fn part2_example() {{
-        for example in examples::EXAMPLES {{
-            assert_eq!(part2(example), "TODO");
+        for (index, &(input, expected)) in examples::PART2.iter().enumerate() {{
+            let actual = part2(input);
+            println!("Part 2 example {{}}: {{}}", index + 1, actual);
+            assert_eq!(actual, expected, "Part 2 example {{}}", index + 1);
         }}
     }}
 }}
@@ -334,9 +342,11 @@ mod tests {
     fn extracts_multiple_code_examples_and_decodes_entities() {
         let page = r#"<article><pre><code>A &amp; B
 line 2
-</code></pre></article><article><pre><code>42
+</code></pre><pre><code>second</code></pre></article><article><pre><code>42
 </code></pre></article>"#;
-        assert_eq!(extract_examples(page).unwrap(), ["A & B\nline 2\n", "42\n"]);
+        let [part1, part2] = extract_examples(page).unwrap();
+        assert_eq!(part1, ["A & B\nline 2\n", "second"]);
+        assert_eq!(part2, ["42\n"]);
     }
 
     #[test]
@@ -357,7 +367,11 @@ line 2
         fs::create_dir_all(source.parent().unwrap()).unwrap();
         fs::create_dir_all(examples.parent().unwrap()).unwrap();
         fs::write(&source, solution_template(7)).unwrap();
-        fs::write(&examples, examples_module(&["sample\n".to_string()])).unwrap();
+        fs::write(
+            &examples,
+            examples_module(&[vec!["sample\n".to_string()], vec![]]),
+        )
+        .unwrap();
         let status = Command::new("rustc")
             .args(["--test"])
             .arg(&source)
@@ -374,7 +388,7 @@ line 2
     #[test]
     fn examples_module_is_valid_rust_and_preserves_raw_content() {
         let examples = vec!["line 1\n\"#marker\"\n".to_string(), "two".to_string()];
-        let module = examples_module(&examples);
+        let module = examples_module(&[examples, vec![]]);
         assert!(module.contains("r##\"line 1\n\"#marker\"\n\"##"));
         assert!(module.contains("r\"two\""));
     }
@@ -443,13 +457,21 @@ line 2
         );
         assert_eq!(
             fs::read_to_string(root.join(examples_path(1))).unwrap(),
-            "pub const EXAMPLES: &[&str] = &[\n    r\"1 2 3\n\",\n];\n"
+            r#"pub const PART1: &[(&str, &str)] = &[
+    (r"1 2 3
+", "TODO"),
+];
+pub const PART2: &[(&str, &str)] = &[
+];
+"#
         );
         let requests = requests.lock().unwrap();
         assert!(requests[0].starts_with("GET /2026/day/1/input HTTP/1.1"));
-        assert!(requests[0]
-            .to_ascii_lowercase()
-            .contains("cookie: session=test-session"));
+        assert!(
+            requests[0]
+                .to_ascii_lowercase()
+                .contains("cookie: session=test-session")
+        );
         assert!(requests[1].starts_with("GET /2026/day/1 HTTP/1.1"));
         let _ = fs::remove_dir_all(root);
     }
