@@ -20,7 +20,6 @@ fn part1(input: &str) -> String {
 
     let mut count: Vec<_> = count.iter().collect();
     count.sort_by(|a, b| b.1.cmp(a.1));
-    println!("{:?}", count);
 
     count.iter().take(3).fold(1, |acc, x| acc * x.0).to_string()
 }
@@ -36,7 +35,6 @@ fn part2(input: &str) -> String {
 
     let mut count: Vec<_> = count.iter().collect();
     count.sort_by(|a, b| a.1.cmp(b.1));
-    println!("{:?}", count);
 
     count.iter().take(3).fold(1, |acc, x| acc * x.0).to_string()
 }
