@@ -1,5 +1,5 @@
 [alias]
-aoc = "run --quiet --"
+aoc = "run --"
 solve = "aoc run"
 sample = "aoc test"
 

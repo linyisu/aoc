@@ -45,6 +45,23 @@ fn main() -> ExitCode {
     }
 }
 
+fn cargo_command() -> Command {
+    let mut command = Command::new("cargo");
+    // Build scripts such as ring track these variables. Inheriting the helper's
+    // package metadata invalidates their cache on every nested Cargo invocation.
+    for key in [
+        "CARGO_MANIFEST_DIR",
+        "CARGO_PKG_NAME",
+        "CARGO_PKG_VERSION_MAJOR",
+        "CARGO_PKG_VERSION_MINOR",
+        "CARGO_PKG_VERSION_PATCH",
+        "CARGO_PKG_VERSION_PRE",
+    ] {
+        command.env_remove(key);
+    }
+    command
+}
+
 fn run() -> Result<()> {
     let cli = Cli::parse();
     let config = load_config()?;
@@ -72,15 +89,15 @@ fn run() -> Result<()> {
             if !input.exists() {
                 fetch_day(config, day)?;
             }
-            let status = Command::new("cargo")
-                .args(["run", "--quiet", "--bin", &format!("day_{day:02}")])
+            let status = cargo_command()
+                .args(["run", "--bin", &format!("day_{day:02}")])
                 .status()?;
             if !status.success() {
                 return Err(format!("solution exited with {status}").into());
             }
         }
         Commands::Test { day } => {
-            let mut command = Command::new("cargo");
+            let mut command = cargo_command();
             command.arg("test");
             if let Some(day) = day {
                 validate_day(day)?;

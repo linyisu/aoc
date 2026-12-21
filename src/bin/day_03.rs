@@ -92,15 +92,13 @@ fn part2(input: &str) -> String {
                 y: pb.y + dx,
             };
 
-            println!("{:?} {:?} {:?} {:?}", pa, pb, pc, pd);
-
             if points.contains(&pc) && points.contains(&pd) {
                 ans += 1;
             }
         }
     }
 
-    ans.to_string()
+    (ans / 4).to_string()
 }
 
 #[cfg(test)]
