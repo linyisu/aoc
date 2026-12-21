@@ -1,4 +1,4 @@
-use std::{env, fs};
+use std::{collections::HashSet, env, fs};
 
 fn main() {
     let input = env::args().nth(1).unwrap_or_else(|| "3".to_string());
@@ -9,20 +9,23 @@ fn main() {
     println!("Part 2: {}", part2(&input));
 }
 
-#[derive(PartialEq)]
+#[derive(Eq, Hash, PartialEq, Debug)]
 struct Point {
-    x: usize,
-    y: usize,
+    x: isize,
+    y: isize,
 }
 
 fn part1(input: &str) -> String {
     let map: Vec<_> = input.lines().map(|line| line.to_string()).collect();
-    let mut points: Vec<Point> = Vec::new();
+    let mut points: HashSet<Point> = HashSet::new();
 
     for x in 0..map.len() {
         for y in 0..map[0].len() {
             if map[x].as_bytes()[y] == b'#' {
-                points.push(Point { x, y });
+                points.insert(Point {
+                    x: x as isize,
+                    y: y as isize,
+                });
             }
         }
     }
@@ -58,12 +61,15 @@ fn part1(input: &str) -> String {
 
 fn part2(input: &str) -> String {
     let map: Vec<_> = input.lines().map(|line| line.to_string()).collect();
-    let mut points: Vec<Point> = Vec::new();
+    let mut points: HashSet<Point> = HashSet::new();
 
     for x in 0..map.len() {
         for y in 0..map[0].len() {
             if map[x].as_bytes()[y] == b'#' {
-                points.push(Point { x, y });
+                points.insert(Point {
+                    x: x as isize,
+                    y: y as isize,
+                });
             }
         }
     }
@@ -76,15 +82,17 @@ fn part2(input: &str) -> String {
             }
 
             let dx = pb.x - pa.x;
-            let dy = pb.y - pa.y;
+            let dy = pa.y - pb.y;
             let pc = Point {
-                x: pa.x - dx,
-                y: pa.y + dy,
+                x: pa.x + dy,
+                y: pa.y + dx,
             };
             let pd = Point {
-                x: pb.x - dx,
-                y: pb.y + dy,
+                x: pb.x + dy,
+                y: pb.y + dx,
             };
+
+            println!("{:?} {:?} {:?} {:?}", pa, pb, pc, pd);
 
             if points.contains(&pc) && points.contains(&pd) {
                 ans += 1;
