@@ -9,12 +9,90 @@ fn main() {
     println!("Part 2: {}", part2(&input));
 }
 
+#[derive(PartialEq)]
+struct Point {
+    x: usize,
+    y: usize,
+}
+
 fn part1(input: &str) -> String {
-    todo!("solve day 3, part 1")
+    let map: Vec<_> = input.lines().map(|line| line.to_string()).collect();
+    let mut points: Vec<Point> = Vec::new();
+
+    for x in 0..map.len() {
+        for y in 0..map[0].len() {
+            if map[x].as_bytes()[y] == b'#' {
+                points.push(Point { x, y });
+            }
+        }
+    }
+
+    let mut ans = 0;
+    for pa in &points {
+        for pb in &points {
+            if pa == pb {
+                continue;
+            }
+            if pa.x != pb.x || pa.y > pb.y {
+                continue;
+            }
+
+            let len = pb.y - pa.y;
+            let pc = Point {
+                x: pa.x + len,
+                y: pa.y,
+            };
+            let pd = Point {
+                x: pa.x + len,
+                y: pa.y + len,
+            };
+
+            if points.contains(&pc) && points.contains(&pd) {
+                ans += 1;
+            }
+        }
+    }
+
+    ans.to_string()
 }
 
 fn part2(input: &str) -> String {
-    todo!("solve day 3, part 2")
+    let map: Vec<_> = input.lines().map(|line| line.to_string()).collect();
+    let mut points: Vec<Point> = Vec::new();
+
+    for x in 0..map.len() {
+        for y in 0..map[0].len() {
+            if map[x].as_bytes()[y] == b'#' {
+                points.push(Point { x, y });
+            }
+        }
+    }
+
+    let mut ans = 0;
+    for pa in &points {
+        for pb in &points {
+            if pa == pb {
+                continue;
+            }
+
+            let dx = pb.x - pa.x;
+            let dy = pb.y - pa.y;
+            let pc = Point {
+                x: pa.x - dx,
+                y: pa.y + dy,
+            };
+            let pd = Point {
+                x: pb.x - dx,
+                y: pb.y + dy,
+            };
+
+            if points.contains(&pc) && points.contains(&pd) {
+                ans += 1;
+            }
+        }
+    }
+
+    ans.to_string()
 }
 
 #[cfg(test)]
