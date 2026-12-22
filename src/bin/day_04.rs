@@ -39,7 +39,6 @@ fn part1(input: &str) -> String {
 fn part2(input: &str) -> String {
     let chars: Vec<_> = input.lines().collect::<Vec<_>>().concat().chars().collect();
 
-    println!("{:?}", chars);
     (1..=chars.len())
         .find(|&x| {
             !chars
