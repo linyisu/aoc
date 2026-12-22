@@ -1,4 +1,7 @@
-use std::{collections::HashSet, env, fs};
+use std::{
+    collections::{HashSet, VecDeque},
+    env, fs,
+};
 
 fn main() {
     let input = env::args().nth(1).unwrap_or_else(|| "5".to_string());
@@ -33,6 +36,12 @@ impl Operation {
             Self::Oct => format!("{num:o}").parse::<u32>().unwrap(),
             Self::Bksp => num / 10,
         }
+    }
+
+    fn press2(&self, num: u32) -> u32 {
+        let res = self.press(num);
+
+        if res >= 10000 { num } else { res }
     }
 }
 
@@ -83,11 +92,7 @@ fn get_all(operations: &[Operation]) -> Vec<Vec<Operation>> {
 }
 
 fn part1(input: &str) -> String {
-    let operations: Vec<_> = input
-        .trim()
-        .split(' ')
-        .map(|op| Operation::from(op))
-        .collect();
+    let operations: Vec<_> = input.split_whitespace().map(Operation::from).collect();
     let all = get_all(&operations);
 
     all.iter()
@@ -99,7 +104,24 @@ fn part1(input: &str) -> String {
 }
 
 fn part2(input: &str) -> String {
-    todo!("solve day 5, part 2")
+    let operations: Vec<Operation> = input.split_whitespace().map(Operation::from).collect();
+
+    let mut visited = HashSet::new();
+    let mut queue = VecDeque::new();
+
+    visited.insert(0u32);
+    queue.push_back(0u32);
+
+    while let Some(cur) = queue.pop_front() {
+        for op in &operations {
+            let next = op.press2(cur);
+            if visited.insert(next) {
+                queue.push_back(next);
+            }
+        }
+    }
+
+    visited.into_iter().map(u64::from).sum::<u64>().to_string()
 }
 
 #[cfg(test)]
