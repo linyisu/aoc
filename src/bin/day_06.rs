@@ -1,5 +1,5 @@
 use std::{
-    collections::{HashMap, HashSet},
+    collections::{HashMap, HashSet, VecDeque},
     env, fs,
 };
 
@@ -14,8 +14,7 @@ fn main() {
 
 fn part1(input: &str) -> String {
     let mut graph: HashMap<usize, HashSet<usize>> = HashMap::new();
-
-    input.lines().map(|line| {
+    input.lines().for_each(|line| {
         let (a, bs) = line.split_once('-').unwrap();
         let a = a.parse::<usize>().unwrap();
         let bs: Vec<_> = bs
@@ -24,13 +23,36 @@ fn part1(input: &str) -> String {
             .map(|b| b.parse::<usize>().unwrap())
             .collect();
 
-        let node = graph.entry(a).or_insert(HashSet::new());
         for b in bs {
-            node.insert(b);
+            graph.entry(a).or_insert(HashSet::new()).insert(b);
+            graph.entry(b).or_insert(HashSet::new()).insert(a);
         }
     });
 
-    "3".to_string()
+    let mut boundaries: VecDeque<_> = graph
+        .iter()
+        .filter_map(|(a, b)| if b.len() < 4 { Some(a) } else { None })
+        .collect();
+
+    let mut visited: HashMap<usize, bool> = HashMap::new();
+    for &boundary in &boundaries {
+        visited.insert(*boundary, true);
+    }
+
+    let mut ans = 0;
+    while !boundaries.is_empty() {
+        ans = *boundaries.pop_front().unwrap();
+        for node in graph.get(&ans).unwrap() {
+            if visited.get(node).is_some() {
+                continue;
+            } else {
+                visited.insert(*node, true);
+                boundaries.push_back(node);
+            }
+        }
+    }
+
+    ans.to_string()
 }
 
 fn part2(input: &str) -> String {
