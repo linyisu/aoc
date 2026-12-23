@@ -31,23 +31,18 @@ fn part1(input: &str) -> String {
 
     let mut boundaries: VecDeque<_> = graph
         .iter()
-        .filter_map(|(a, b)| if b.len() < 4 { Some(a) } else { None })
+        .filter_map(|(&a, b)| (b.len() < 4).then_some(a))
         .collect();
-
-    let mut visited: HashMap<usize, bool> = HashMap::new();
-    for &boundary in &boundaries {
-        visited.insert(*boundary, true);
-    }
+    let mut visited: HashSet<usize> = boundaries.iter().copied().collect();
 
     let mut ans = 0;
-    while !boundaries.is_empty() {
-        ans = *boundaries.pop_front().unwrap();
-        for node in graph.get(&ans).unwrap() {
-            if visited.get(node).is_some() {
-                continue;
-            } else {
-                visited.insert(*node, true);
-                boundaries.push_back(node);
+    while let Some(front) = boundaries.pop_front() {
+        ans = front;
+        if let Some(nodes) = graph.get(&ans) {
+            for node in nodes {
+                if visited.insert(*node) {
+                    boundaries.push_back(*node);
+                }
             }
         }
     }
