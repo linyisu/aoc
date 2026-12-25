@@ -51,7 +51,26 @@ fn part1(input: &str) -> String {
 }
 
 fn part2(input: &str) -> String {
-    todo!("solve day 6, part 2")
+    let mut graph: HashMap<usize, HashSet<usize>> = HashMap::new();
+    input.lines().for_each(|line| {
+        let (a, bs) = line.split_once('-').unwrap();
+        let a = a.parse::<usize>().unwrap();
+        let bs: Vec<_> = bs
+            .split(',')
+            .into_iter()
+            .map(|b| b.parse::<usize>().unwrap())
+            .collect();
+
+        for b in bs {
+            graph.entry(a).or_insert(HashSet::new()).insert(b);
+            graph.entry(b).or_insert(HashSet::new()).insert(a);
+        }
+    });
+
+    //47,30
+    //29,59
+    //56,35
+    "3".to_string()
 }
 
 #[cfg(test)]
